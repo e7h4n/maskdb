@@ -54,6 +54,25 @@ describe("compileQuery", () => {
       ),
     ).toThrow(CompileError);
   });
+
+  it("casts contains to text so it works on non-text columns", () => {
+    const compiled = compileQuery(
+      QueryBody.parse({
+        table: "orders",
+        select: ["id"],
+        where: { col: "id", op: "contains", value: "50%_" },
+      }),
+      "orders",
+      validColumns,
+      policyFor,
+      1000,
+    );
+
+    expect(compiled.text).toBe(
+      `SELECT "id" FROM "orders" WHERE "id"::text ILIKE $1 ESCAPE '\\' LIMIT $2 OFFSET $3`,
+    );
+    expect(compiled.params[0]).toBe("%50\\%\\_%");
+  });
 });
 
 describe("compileAggregateQuery", () => {

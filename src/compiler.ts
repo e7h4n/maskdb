@@ -95,7 +95,10 @@ function compileWhere(
         throw new CompileError(`'contains' requires a string value`);
       }
       const escaped = node.value.replace(/([\\%_])/g, "\\$1");
-      return `${c} ILIKE ${bind(`%${escaped}%`)} ESCAPE '\\'`;
+      // ILIKE is only defined for text. Casting to text makes it work on any
+      // filterable column (jsonb, uuid, numbers, timestamps). The cast does
+      // nothing for text columns and is the same implicit coercion for varchar.
+      return `${c}::text ILIKE ${bind(`%${escaped}%`)} ESCAPE '\\'`;
     }
     case "in": {
       if (!Array.isArray(node.value)) {
